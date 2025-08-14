@@ -42,9 +42,10 @@ export default function SessionEndPage() {
     mutationFn: (data: { subject?: string; notes?: string; tags?: string[]; photoProofUrl?: string }) =>
       apiRequest("PATCH", `/api/sessions/${sessionId}`, data),
     onSuccess: () => {
+      // Force remove the cached queries to ensure fresh data
+      queryClient.removeQueries({ queryKey: ["/api/sessions/active"] });
       queryClient.invalidateQueries({ queryKey: ["/api/sessions"] });
       queryClient.invalidateQueries({ queryKey: ["/api/users/current"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/sessions/active"] });
       toast({ title: "Session saved successfully!", description: "Great work on your study session." });
       setLocation("/study");
     },
@@ -63,8 +64,8 @@ export default function SessionEndPage() {
   };
 
   const handleSkipSave = () => {
-    // Clear the active session cache to ensure study tab resets
-    queryClient.invalidateQueries({ queryKey: ["/api/sessions/active"] });
+    // Force remove the cached queries to ensure study tab resets
+    queryClient.removeQueries({ queryKey: ["/api/sessions/active"] });
     setLocation("/study");
   };
 

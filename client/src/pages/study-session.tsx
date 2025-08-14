@@ -65,7 +65,9 @@ export default function StudySessionPage() {
   const { data: activeSession, refetch: refetchActiveSession } = useQuery<StudySession>({
     queryKey: ["/api/sessions/active"],
     staleTime: 0, // Always consider data stale
-    cacheTime: 0, // Don't cache the result
+    gcTime: 0, // Don't cache the result (cacheTime is deprecated, use gcTime)
+    refetchOnMount: true,
+    refetchOnWindowFocus: true,
   });
 
   const startSessionMutation = useMutation({
