@@ -179,7 +179,7 @@ export default function StudySessionPage() {
       </div>
 
       <div className="p-6 space-y-6">
-        {!activeSession ? (
+        {!activeSession || !activeSession.isActive ? (
           <>
             {/* Timer Type Selection */}
             <div className="space-y-4">
