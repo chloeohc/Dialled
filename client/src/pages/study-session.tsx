@@ -283,6 +283,8 @@ export default function StudySessionPage() {
                 timerType={activeSession.timerType as "stopwatch" | "countdown" | "pomodoro"}
                 isPaused={activeSession.isPaused}
                 pausedAt={activeSession.pausedAt ? new Date(activeSession.pausedAt) : null}
+                isCompleted={!activeSession.isActive}
+                completedAt={activeSession.completedAt ? new Date(activeSession.completedAt) : null}
               />
               <div className="text-sm opacity-75 mt-2">
                 {activeSession.isPaused ? "Paused" : "Focus Time"}

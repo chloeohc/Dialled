@@ -6,13 +6,22 @@ interface TimerProps {
   timerType: "stopwatch" | "countdown" | "pomodoro";
   isPaused?: boolean;
   pausedAt?: Date | null;
+  isCompleted?: boolean;
+  completedAt?: Date | null;
 }
 
-export default function Timer({ startTime, duration, timerType, isPaused = false, pausedAt }: TimerProps) {
+export default function Timer({ startTime, duration, timerType, isPaused = false, pausedAt, isCompleted = false, completedAt }: TimerProps) {
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
 
   useEffect(() => {
     const updateTimer = () => {
+      if (isCompleted && completedAt) {
+        // Session is completed - show final time
+        const elapsed = Math.floor((completedAt.getTime() - startTime.getTime()) / 1000);
+        setElapsedSeconds(elapsed);
+        return;
+      }
+      
       if (isPaused && pausedAt) {
         // Timer is paused - calculate time up to pause point
         const elapsed = Math.floor((pausedAt.getTime() - startTime.getTime()) / 1000);
@@ -20,7 +29,7 @@ export default function Timer({ startTime, duration, timerType, isPaused = false
         return;
       }
       
-      if (!isPaused) {
+      if (!isPaused && !isCompleted) {
         const now = new Date();
         const elapsed = Math.floor((now.getTime() - startTime.getTime()) / 1000);
         setElapsedSeconds(elapsed);
@@ -30,12 +39,12 @@ export default function Timer({ startTime, duration, timerType, isPaused = false
     // Update immediately
     updateTimer();
 
-    // Only set interval if not paused
-    if (!isPaused) {
+    // Only set interval if not paused and not completed
+    if (!isPaused && !isCompleted) {
       const interval = setInterval(updateTimer, 1000);
       return () => clearInterval(interval);
     }
-  }, [startTime, isPaused, pausedAt]);
+  }, [startTime, isPaused, pausedAt, isCompleted, completedAt]);
 
   const formatTime = (seconds: number) => {
     const hours = Math.floor(seconds / 3600);
