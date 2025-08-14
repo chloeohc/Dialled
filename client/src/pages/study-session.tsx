@@ -106,7 +106,14 @@ export default function StudySessionPage() {
       apiRequest("POST", `/api/sessions/${sessionId}/complete`, {}),
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["/api/sessions/active"] });
-      setLocation(`/session-end/${data.id}`);
+      // The API returns the session object directly
+      const sessionId = data?.id || activeSession?.id;
+      if (sessionId) {
+        setLocation(`/session-end/${sessionId}`);
+      } else {
+        toast({ title: "Session completed", description: "Redirecting to leaderboard..." });
+        setLocation("/leaderboard");
+      }
     },
     onError: () => {
       toast({ title: "Error", description: "Failed to complete session", variant: "destructive" });
