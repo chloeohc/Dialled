@@ -5,6 +5,7 @@ This is a study buddy application that gamifies studying through social features
 # User Preferences
 
 Preferred communication style: Simple, everyday language.
+Navigation preference: After ending a study session, redirect to Study tab (reset) instead of Leaderboard.
 
 # System Architecture
 

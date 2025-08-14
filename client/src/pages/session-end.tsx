@@ -44,8 +44,9 @@ export default function SessionEndPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/sessions"] });
       queryClient.invalidateQueries({ queryKey: ["/api/users/current"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/sessions/active"] });
       toast({ title: "Session saved successfully!", description: "Great work on your study session." });
-      setLocation("/leaderboard");
+      setLocation("/study");
     },
     onError: () => {
       toast({ title: "Error", description: "Failed to save session", variant: "destructive" });
@@ -62,7 +63,9 @@ export default function SessionEndPage() {
   };
 
   const handleSkipSave = () => {
-    setLocation("/leaderboard");
+    // Clear the active session cache to ensure study tab resets
+    queryClient.invalidateQueries({ queryKey: ["/api/sessions/active"] });
+    setLocation("/study");
   };
 
   const addTag = () => {
@@ -269,7 +272,7 @@ export default function SessionEndPage() {
             className="w-full bg-gradient-to-r from-navy to-accent-blue text-white py-3 rounded-xl font-semibold"
             data-testid="button-save-session"
           >
-            {updateSessionMutation.isPending ? "Saving..." : "Save Session"}
+            {updateSessionMutation.isPending ? "Saving..." : "Save & Start New Session"}
           </Button>
           <Button
             onClick={handleSkipSave}
@@ -277,7 +280,7 @@ export default function SessionEndPage() {
             className="w-full py-3 rounded-xl font-medium"
             data-testid="button-skip-save"
           >
-            Skip & Save Later
+            Skip & Start New Session
           </Button>
         </div>
       </div>
