@@ -16,6 +16,8 @@ interface StudySession {
   durationMinutes: number;
   isActive: boolean;
   startedAt: string;
+  isPaused?: boolean;
+  pausedAt?: string | null;
 }
 
 interface TodoItem {
@@ -75,6 +77,30 @@ export default function StudySessionPage() {
     },
   });
 
+  const pauseSessionMutation = useMutation({
+    mutationFn: (sessionId: string) =>
+      apiRequest("POST", `/api/sessions/${sessionId}/pause`, {}),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/sessions/active"] });
+      toast({ title: "Session paused", description: "Take a break!" });
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to pause session", variant: "destructive" });
+    },
+  });
+
+  const resumeSessionMutation = useMutation({
+    mutationFn: (sessionId: string) =>
+      apiRequest("POST", `/api/sessions/${sessionId}/resume`, {}),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/sessions/active"] });
+      toast({ title: "Session resumed", description: "Back to studying!" });
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to resume session", variant: "destructive" });
+    },
+  });
+
   const completeSessionMutation = useMutation({
     mutationFn: (sessionId: string) =>
       apiRequest("POST", `/api/sessions/${sessionId}/complete`, {}),
@@ -95,6 +121,16 @@ export default function StudySessionPage() {
       timerType: selectedTimer,
       durationMinutes
     });
+  };
+
+  const handlePauseResume = () => {
+    if (activeSession) {
+      if (activeSession.isPaused) {
+        resumeSessionMutation.mutate(activeSession.id);
+      } else {
+        pauseSessionMutation.mutate(activeSession.id);
+      }
+    }
   };
 
   const handleCompleteSession = () => {
@@ -189,8 +225,12 @@ export default function StudySessionPage() {
                 startTime={new Date(activeSession.startedAt)}
                 duration={activeSession.durationMinutes}
                 timerType={activeSession.timerType as "stopwatch" | "countdown" | "pomodoro"}
+                isPaused={activeSession.isPaused}
+                pausedAt={activeSession.pausedAt ? new Date(activeSession.pausedAt) : null}
               />
-              <div className="text-sm opacity-75 mt-2">Focus Time</div>
+              <div className="text-sm opacity-75 mt-2">
+                {activeSession.isPaused ? "Paused" : "Focus Time"}
+              </div>
             </div>
             
             <div className="flex justify-center space-x-4 mt-6">
@@ -198,10 +238,12 @@ export default function StudySessionPage() {
                 variant="secondary"
                 size="lg"
                 className="bg-white/20 hover:bg-white/30 rounded-full"
-                data-testid="button-pause-timer"
+                onClick={handlePauseResume}
+                disabled={pauseSessionMutation.isPending || resumeSessionMutation.isPending}
+                data-testid="button-pause-resume-timer"
               >
-                <span className="sr-only">Pause</span>
-                ⏸️
+                <span className="sr-only">{activeSession.isPaused ? 'Resume' : 'Pause'}</span>
+                {activeSession.isPaused ? '▶️' : '⏸️'}
               </Button>
               <Button
                 variant="destructive"
@@ -209,10 +251,10 @@ export default function StudySessionPage() {
                 className="bg-red-500 hover:bg-red-600 rounded-full"
                 onClick={handleCompleteSession}
                 disabled={completeSessionMutation.isPending}
-                data-testid="button-complete-session"
+                data-testid="button-end-session"
               >
-                <span className="sr-only">Complete</span>
-                ⏹️
+                <span className="sr-only">End Session</span>
+                End Session
               </Button>
             </div>
           </Card>

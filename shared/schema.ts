@@ -32,6 +32,9 @@ export const studySessions = pgTable("study_sessions", {
   tags: text("tags").array(),
   photoProofUrl: text("photo_proof_url"),
   isActive: boolean("is_active").default(false),
+  isPaused: boolean("is_paused").default(false),
+  pausedAt: timestamp("paused_at"),
+  totalPausedTime: integer("total_paused_time").default(0), // in seconds
   startedAt: timestamp("started_at").defaultNow(),
   completedAt: timestamp("completed_at"),
 });

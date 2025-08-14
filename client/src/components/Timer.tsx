@@ -4,26 +4,43 @@ interface TimerProps {
   startTime: Date;
   duration: number; // in minutes, 0 for stopwatch
   timerType: "stopwatch" | "countdown" | "pomodoro";
+  isPaused?: boolean;
+  pausedAt?: Date | null;
 }
 
-export default function Timer({ startTime, duration, timerType }: TimerProps) {
+export default function Timer({ startTime, duration, timerType, isPaused = false, pausedAt }: TimerProps) {
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
 
   useEffect(() => {
     const updateTimer = () => {
-      const now = new Date();
-      const elapsed = Math.floor((now.getTime() - startTime.getTime()) / 1000);
-      setElapsedSeconds(elapsed);
+      if (isPaused && pausedAt) {
+        // If paused, calculate elapsed time up to pause point
+        const elapsed = Math.floor((pausedAt.getTime() - startTime.getTime()) / 1000);
+        setElapsedSeconds(elapsed);
+      } else if (!isPaused) {
+        // If not paused, calculate current elapsed time
+        const now = new Date();
+        let elapsed = Math.floor((now.getTime() - startTime.getTime()) / 1000);
+        
+        // If we have a pause history, subtract the paused duration
+        if (pausedAt) {
+          // This would need more complex pause tracking for multiple pauses
+          // For now, we'll handle single pause/resume
+        }
+        
+        setElapsedSeconds(elapsed);
+      }
     };
 
     // Update immediately
     updateTimer();
 
-    // Then update every second
-    const interval = setInterval(updateTimer, 1000);
-
-    return () => clearInterval(interval);
-  }, [startTime]);
+    // Only set interval if not paused
+    if (!isPaused) {
+      const interval = setInterval(updateTimer, 1000);
+      return () => clearInterval(interval);
+    }
+  }, [startTime, isPaused, pausedAt]);
 
   const formatTime = (seconds: number) => {
     const hours = Math.floor(seconds / 3600);

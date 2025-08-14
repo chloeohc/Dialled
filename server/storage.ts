@@ -32,6 +32,8 @@ export interface IStorage {
   updateStudySession(id: string, updates: UpdateStudySession): Promise<StudySession>;
   getUserSessions(userId: string): Promise<StudySession[]>;
   getActiveSession(userId: string): Promise<StudySession | undefined>;
+  pauseSession(id: string): Promise<StudySession>;
+  resumeSession(id: string): Promise<StudySession>;
   completeSession(id: string): Promise<StudySession>;
 
   // Leaderboard
@@ -203,6 +205,9 @@ export class MemStorage implements IStorage {
       tags: null,
       photoProofUrl: null,
       isActive: true,
+      isPaused: false,
+      pausedAt: null,
+      totalPausedTime: 0,
       startedAt: new Date(),
       completedAt: null,
       ...session
@@ -235,13 +240,58 @@ export class MemStorage implements IStorage {
       .find(session => session.userId === userId && session.isActive);
   }
 
+  async pauseSession(id: string): Promise<StudySession> {
+    const session = this.studySessions.get(id);
+    if (!session) throw new Error("Study session not found");
+    
+    const pausedSession = {
+      ...session,
+      isPaused: true,
+      pausedAt: new Date()
+    };
+    
+    this.studySessions.set(id, pausedSession);
+    return pausedSession;
+  }
+
+  async resumeSession(id: string): Promise<StudySession> {
+    const session = this.studySessions.get(id);
+    if (!session) throw new Error("Study session not found");
+    
+    // Calculate the time spent paused and add to total
+    let totalPausedTime = session.totalPausedTime || 0;
+    if (session.pausedAt) {
+      const pausedDuration = Math.floor((new Date().getTime() - session.pausedAt.getTime()) / 1000);
+      totalPausedTime += pausedDuration;
+    }
+    
+    const resumedSession = {
+      ...session,
+      isPaused: false,
+      pausedAt: null,
+      totalPausedTime
+    };
+    
+    this.studySessions.set(id, resumedSession);
+    return resumedSession;
+  }
+
   async completeSession(id: string): Promise<StudySession> {
     const session = this.studySessions.get(id);
     if (!session) throw new Error("Study session not found");
     
+    // If session was paused when completed, add the final pause time
+    let totalPausedTime = session.totalPausedTime || 0;
+    if (session.isPaused && session.pausedAt) {
+      const pausedDuration = Math.floor((new Date().getTime() - session.pausedAt.getTime()) / 1000);
+      totalPausedTime += pausedDuration;
+    }
+    
     const completedSession = {
       ...session,
       isActive: false,
+      isPaused: false,
+      totalPausedTime,
       completedAt: new Date()
     };
     

@@ -90,6 +90,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.post("/api/sessions/:id/pause", async (req, res) => {
+    try {
+      const session = await storage.pauseSession(req.params.id);
+      res.json(session);
+    } catch (error) {
+      res.status(404).json({ error: "Session not found" });
+    }
+  });
+
+  app.post("/api/sessions/:id/resume", async (req, res) => {
+    try {
+      const session = await storage.resumeSession(req.params.id);
+      res.json(session);
+    } catch (error) {
+      res.status(404).json({ error: "Session not found" });
+    }
+  });
+
   app.post("/api/sessions/:id/complete", async (req, res) => {
     try {
       const session = await storage.completeSession(req.params.id);
