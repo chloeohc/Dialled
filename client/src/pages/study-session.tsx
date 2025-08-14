@@ -62,8 +62,10 @@ export default function StudySessionPage() {
   ]);
   const [newTodo, setNewTodo] = useState("");
 
-  const { data: activeSession } = useQuery<StudySession>({
+  const { data: activeSession, refetch: refetchActiveSession } = useQuery<StudySession>({
     queryKey: ["/api/sessions/active"],
+    staleTime: 0, // Always consider data stale
+    cacheTime: 0, // Don't cache the result
   });
 
   const startSessionMutation = useMutation({
@@ -105,7 +107,9 @@ export default function StudySessionPage() {
   const completeSessionMutation = useMutation({
     mutationFn: (sessionId: string) =>
       apiRequest("POST", `/api/sessions/${sessionId}/complete`, {}),
-    onSuccess: () => {
+    onSuccess: async () => {
+      // Force immediate refetch to ensure UI updates
+      await refetchActiveSession();
       queryClient.invalidateQueries({ queryKey: ["/api/sessions/active"] });
       queryClient.invalidateQueries({ queryKey: ["/api/sessions"] });
       queryClient.invalidateQueries({ queryKey: ["/api/users/current"] });
