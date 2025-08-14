@@ -170,15 +170,15 @@ export default function SessionEndPage() {
                 size="sm"
                 className="mt-2"
                 onClick={() => setPhotoUrl(null)}
-                data-testid="button-remove-photo"
+                data-testid="button-replace-photo"
               >
-                Remove Photo
+                Replace Photo
               </Button>
             </div>
           ) : (
             <div className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center">
               <Camera className="w-8 h-8 text-gray-400 mx-auto mb-2" />
-              <p className="text-gray-500 mb-3">Take a photo of your study setup or notes</p>
+              <p className="text-gray-500 mb-3">Take a photo or choose from your gallery to verify your study session</p>
               <ObjectUploader
                 maxNumberOfFiles={1}
                 maxFileSize={10485760}
