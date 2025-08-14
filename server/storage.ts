@@ -295,8 +295,8 @@ export class MemStorage implements IStorage {
     
     // Calculate actual study time (total elapsed time minus paused time)
     const totalElapsedSeconds = Math.floor((completedAt.getTime() - session.startedAt.getTime()) / 1000);
-    const actualStudySeconds = totalElapsedSeconds - totalPausedTime;
-    const actualStudyMinutes = Math.max(1, Math.floor(actualStudySeconds / 60)); // Minimum 1 minute
+    const actualStudySeconds = Math.max(1, totalElapsedSeconds - totalPausedTime); // Minimum 1 second
+    const actualStudyMinutes = actualStudySeconds / 60; // Convert to minutes (decimal)
     
     const completedSession = {
       ...session,
