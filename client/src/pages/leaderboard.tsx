@@ -1,7 +1,13 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { Card } from "@/components/ui/card";
-import { Crown, Trophy, Award, Zap } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Crown, Trophy, Award, Zap, Bell, Check, X } from "lucide-react";
 import { formatDuration } from "@/lib/timeUtils";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
 interface LeaderboardEntry {
   id: string;
@@ -16,15 +22,60 @@ interface LeaderboardEntry {
   };
 }
 
+interface FriendRequest {
+  id: string;
+  requesterId: string;
+  addresseeId: string;
+  status: string;
+  createdAt: string;
+  requester: {
+    id: string;
+    username: string;
+    profileImageUrl: string | null;
+  };
+}
+
 
 
 export default function LeaderboardPage() {
+  const [showNotifications, setShowNotifications] = useState(false);
+  const { toast } = useToast();
+  
   const { data: leaderboard, isLoading: leaderboardLoading } = useQuery<LeaderboardEntry[]>({
     queryKey: ["/api/leaderboard/weekly"],
   });
 
   const { data: currentUser } = useQuery({
     queryKey: ["/api/users/current"],
+  });
+
+  const { data: friendRequests } = useQuery<FriendRequest[]>({
+    queryKey: ["/api/friends/requests"],
+  });
+
+  const acceptRequestMutation = useMutation({
+    mutationFn: (requestId: string) =>
+      apiRequest("POST", `/api/friends/${requestId}/accept`, {}),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/friends/requests"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/friends"] });
+      toast({ title: "Friend request accepted!", description: "You're now friends!" });
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to accept friend request", variant: "destructive" });
+    },
+  });
+
+  const declineRequestMutation = useMutation({
+    mutationFn: (requestId: string) =>
+      apiRequest("POST", `/api/friends/${requestId}/decline`, {}),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/friends/requests"] });
+      toast({ title: "Friend request declined", description: "Request has been removed" });
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to decline friend request", variant: "destructive" });
+    },
   });
 
   if (leaderboardLoading) {
@@ -75,8 +126,83 @@ export default function LeaderboardPage() {
       <div className="bg-gradient-to-r from-navy to-accent-blue text-white p-6 pb-8">
         <div className="flex items-center justify-between mb-4">
           <h1 className="text-2xl font-bold">Weekly Leaderboard</h1>
-          <div className="bg-white/20 rounded-full p-2">
-            <Trophy className="w-6 h-6 text-yellow-300" />
+          
+          {/* Notification Bell */}
+          <div className="relative">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setShowNotifications(!showNotifications)}
+              className="text-white hover:bg-white/10 relative"
+              data-testid="button-notifications"
+            >
+              <Bell className="w-5 h-5" />
+              {friendRequests && friendRequests.length > 0 && (
+                <Badge 
+                  className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-red-500 text-white text-xs flex items-center justify-center p-0"
+                  data-testid="notification-badge"
+                >
+                  {friendRequests.length}
+                </Badge>
+              )}
+            </Button>
+
+            {/* Notification Dropdown */}
+            {showNotifications && (
+              <div className="absolute top-full right-0 mt-2 w-80 bg-white rounded-lg shadow-lg border z-50">
+                <div className="p-4 border-b">
+                  <h3 className="font-semibold text-gray-900">Friend Requests</h3>
+                </div>
+                
+                <div className="max-h-64 overflow-y-auto">
+                  {friendRequests && friendRequests.length > 0 ? (
+                    friendRequests.map((request) => (
+                      <div key={request.id} className="p-4 border-b last:border-b-0" data-testid={`friend-request-${request.requester.username}`}>
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 bg-accent-blue rounded-full flex items-center justify-center">
+                            <span className="text-white font-semibold text-sm">
+                              {request.requester.username[0].toUpperCase()}
+                            </span>
+                          </div>
+                          <div className="flex-1">
+                            <p className="text-sm text-gray-900">
+                              <span className="font-semibold">{request.requester.username}</span> wants to be friends
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex gap-2 mt-3">
+                          <Button
+                            size="sm"
+                            onClick={() => acceptRequestMutation.mutate(request.id)}
+                            disabled={acceptRequestMutation.isPending}
+                            className="bg-green-500 hover:bg-green-600 text-white"
+                            data-testid={`button-accept-${request.requester.username}`}
+                          >
+                            <Check className="w-4 h-4 mr-1" />
+                            Accept
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => declineRequestMutation.mutate(request.id)}
+                            disabled={declineRequestMutation.isPending}
+                            data-testid={`button-decline-${request.requester.username}`}
+                          >
+                            <X className="w-4 h-4 mr-1" />
+                            Decline
+                          </Button>
+                        </div>
+                      </div>
+                    ))
+                  ) : (
+                    <div className="p-4 text-center text-gray-500" data-testid="no-requests">
+                      <Bell className="w-8 h-8 mx-auto mb-2 text-gray-300" />
+                      <p>No friend requests</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
         </div>
         <div className="text-pastel-blue text-sm">
