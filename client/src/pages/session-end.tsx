@@ -272,7 +272,7 @@ export default function SessionEndPage() {
             className="w-full bg-gradient-to-r from-navy to-accent-blue text-white py-3 rounded-xl font-semibold"
             data-testid="button-save-session"
           >
-            {updateSessionMutation.isPending ? "Saving..." : "Save & Start New Session"}
+            {updateSessionMutation.isPending ? "Saving..." : "Save Session"}
           </Button>
           <Button
             onClick={handleSkipSave}
@@ -280,7 +280,7 @@ export default function SessionEndPage() {
             className="w-full py-3 rounded-xl font-medium"
             data-testid="button-skip-save"
           >
-            Skip & Start New Session
+            Skip
           </Button>
         </div>
       </div>
