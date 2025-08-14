@@ -29,7 +29,7 @@ interface TodoItem {
 const TIMER_TYPES = [
   {
     type: "stopwatch",
-    title: "Timer",
+    title: "Stopwatch",
     description: "Open-ended study session",
     icon: Timer,
     color: "bg-accent-blue"
@@ -54,6 +54,7 @@ export default function StudySessionPage() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const [selectedTimer, setSelectedTimer] = useState<string>("pomodoro");
+  const [customMinutes, setCustomMinutes] = useState<number>(25);
   const [todos, setTodos] = useState<TodoItem[]>([
     { id: "1", text: "Review calculus derivatives", completed: false },
     { id: "2", text: "Read Chapter 12 - Economics", completed: true },
@@ -122,7 +123,7 @@ export default function StudySessionPage() {
 
   const handleStartSession = () => {
     const durationMinutes = selectedTimer === "pomodoro" ? 25 : 
-                           selectedTimer === "countdown" ? 60 : 0;
+                           selectedTimer === "countdown" ? customMinutes : 0;
     
     startSessionMutation.mutate({
       timerType: selectedTimer,
@@ -210,6 +211,54 @@ export default function StudySessionPage() {
                   );
                 })}
               </div>
+
+              {/* Custom Duration Input for Countdown Timer */}
+              {selectedTimer === "countdown" && (
+                <Card className="p-4">
+                  <h4 className="font-semibold text-gray-900 mb-3">Set Duration</h4>
+                  <div className="flex items-center gap-4">
+                    <Input
+                      type="number"
+                      min="1"
+                      max="300"
+                      value={customMinutes}
+                      onChange={(e) => setCustomMinutes(Math.max(1, parseInt(e.target.value) || 1))}
+                      className="w-20 text-center"
+                      data-testid="input-countdown-minutes"
+                    />
+                    <span className="text-gray-600">minutes</span>
+                    <div className="flex gap-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setCustomMinutes(15)}
+                        className={customMinutes === 15 ? "bg-accent-blue text-white" : ""}
+                        data-testid="button-15min"
+                      >
+                        15min
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setCustomMinutes(30)}
+                        className={customMinutes === 30 ? "bg-accent-blue text-white" : ""}
+                        data-testid="button-30min"
+                      >
+                        30min
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setCustomMinutes(60)}
+                        className={customMinutes === 60 ? "bg-accent-blue text-white" : ""}
+                        data-testid="button-60min"
+                      >
+                        60min
+                      </Button>
+                    </div>
+                  </div>
+                </Card>
+              )}
 
               <Button
                 onClick={handleStartSession}

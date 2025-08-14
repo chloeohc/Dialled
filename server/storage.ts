@@ -284,36 +284,45 @@ export class MemStorage implements IStorage {
     const session = this.studySessions.get(id);
     if (!session) throw new Error("Study session not found");
     
+    const completedAt = new Date();
+    
     // If session was paused when completed, add the final pause time
     let totalPausedTime = session.totalPausedTime || 0;
     if (session.isPaused && session.pausedAt) {
-      const pausedDuration = Math.floor((new Date().getTime() - session.pausedAt.getTime()) / 1000);
+      const pausedDuration = Math.floor((completedAt.getTime() - session.pausedAt.getTime()) / 1000);
       totalPausedTime += pausedDuration;
     }
+    
+    // Calculate actual study time (total elapsed time minus paused time)
+    const totalElapsedSeconds = Math.floor((completedAt.getTime() - session.startedAt.getTime()) / 1000);
+    const actualStudySeconds = totalElapsedSeconds - totalPausedTime;
+    const actualStudyMinutes = Math.max(1, Math.floor(actualStudySeconds / 60)); // Minimum 1 minute
     
     const completedSession = {
       ...session,
       isActive: false,
       isPaused: false,
       totalPausedTime,
-      completedAt: new Date()
+      completedAt,
+      // Update duration to reflect actual study time
+      durationMinutes: actualStudyMinutes
     };
     
     this.studySessions.set(id, completedSession);
     
-    // Update user stats
+    // Update user stats with actual study time
     const user = this.users.get(session.userId);
     if (user) {
       const updatedUser = {
         ...user,
-        totalMinutes: (user.totalMinutes || 0) + session.durationMinutes,
+        totalMinutes: (user.totalMinutes || 0) + actualStudyMinutes,
         currentStreak: (user.currentStreak || 0) + 1
       };
       updatedUser.maxStreak = Math.max(updatedUser.maxStreak || 0, updatedUser.currentStreak);
       this.users.set(session.userId, updatedUser);
       
-      // Update weekly stats
-      await this.updateWeeklyStats(session.userId, session.durationMinutes);
+      // Update weekly stats with actual study time
+      await this.updateWeeklyStats(session.userId, actualStudyMinutes);
     }
     
     return completedSession;
