@@ -1,0 +1,264 @@
+import { useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { useLocation } from "wouter";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
+import TimerComponent from "@/components/Timer";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import { Clock, Cherry, Plus, Timer } from "lucide-react";
+
+interface StudySession {
+  id: string;
+  timerType: string;
+  durationMinutes: number;
+  isActive: boolean;
+  startedAt: string;
+}
+
+interface TodoItem {
+  id: string;
+  text: string;
+  completed: boolean;
+}
+
+const TIMER_TYPES = [
+  {
+    type: "stopwatch",
+    title: "Timer",
+    description: "Open-ended study session",
+    icon: Timer,
+    color: "bg-accent-blue"
+  },
+  {
+    type: "countdown",
+    title: "Countdown Timer", 
+    description: "Set a specific study duration",
+    icon: Clock,
+    color: "bg-green-500"
+  },
+  {
+    type: "pomodoro",
+    title: "Pomodoro",
+    description: "25min work + 5min break cycles",
+    icon: Cherry,
+    color: "bg-red-500"
+  }
+];
+
+export default function StudySessionPage() {
+  const [, setLocation] = useLocation();
+  const { toast } = useToast();
+  const [selectedTimer, setSelectedTimer] = useState<string>("pomodoro");
+  const [todos, setTodos] = useState<TodoItem[]>([
+    { id: "1", text: "Review calculus derivatives", completed: false },
+    { id: "2", text: "Read Chapter 12 - Economics", completed: true },
+    { id: "3", text: "Practice Spanish vocabulary", completed: false }
+  ]);
+  const [newTodo, setNewTodo] = useState("");
+
+  const { data: activeSession } = useQuery<StudySession>({
+    queryKey: ["/api/sessions/active"],
+  });
+
+  const startSessionMutation = useMutation({
+    mutationFn: (data: { timerType: string; durationMinutes: number }) =>
+      apiRequest("POST", "/api/sessions", data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/sessions/active"] });
+      toast({ title: "Study session started!", description: "Focus time begins now." });
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to start session", variant: "destructive" });
+    },
+  });
+
+  const completeSessionMutation = useMutation({
+    mutationFn: (sessionId: string) =>
+      apiRequest("POST", `/api/sessions/${sessionId}/complete`, {}),
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/sessions/active"] });
+      setLocation(`/session-end/${data.id}`);
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to complete session", variant: "destructive" });
+    },
+  });
+
+  const handleStartSession = () => {
+    const durationMinutes = selectedTimer === "pomodoro" ? 25 : 
+                           selectedTimer === "countdown" ? 60 : 0;
+    
+    startSessionMutation.mutate({
+      timerType: selectedTimer,
+      durationMinutes
+    });
+  };
+
+  const handleCompleteSession = () => {
+    if (activeSession) {
+      completeSessionMutation.mutate(activeSession.id);
+    }
+  };
+
+  const toggleTodo = (id: string) => {
+    setTodos(todos.map(todo => 
+      todo.id === id ? { ...todo, completed: !todo.completed } : todo
+    ));
+  };
+
+  const addTodo = () => {
+    if (newTodo.trim()) {
+      setTodos([...todos, {
+        id: Date.now().toString(),
+        text: newTodo.trim(),
+        completed: false
+      }]);
+      setNewTodo("");
+    }
+  };
+
+  const handleKeyPress = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter") {
+      addTodo();
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-50 pb-20">
+      {/* Header */}
+      <div className="bg-gradient-to-r from-navy to-accent-blue text-white p-6">
+        <h1 className="text-2xl font-bold mb-2">Study Session</h1>
+        <p className="text-pastel-blue text-sm">Choose your focus method</p>
+      </div>
+
+      <div className="p-6 space-y-6">
+        {!activeSession ? (
+          <>
+            {/* Timer Type Selection */}
+            <div className="space-y-4">
+              <h3 className="font-semibold text-gray-900">Select Timer Type</h3>
+              <div className="grid grid-cols-1 gap-4">
+                {TIMER_TYPES.map((timer) => {
+                  const IconComponent = timer.icon;
+                  return (
+                    <Card
+                      key={timer.type}
+                      className={`p-4 cursor-pointer transition-colors ${
+                        selectedTimer === timer.type
+                          ? "border-2 border-accent-blue"
+                          : "border-2 border-gray-200 hover:border-accent-blue"
+                      }`}
+                      onClick={() => setSelectedTimer(timer.type)}
+                      data-testid={`timer-option-${timer.type}`}
+                    >
+                      <div className="flex items-center space-x-4">
+                        <div className={`w-12 h-12 ${timer.color} rounded-full flex items-center justify-center`}>
+                          <IconComponent className="w-6 h-6 text-white" />
+                        </div>
+                        <div>
+                          <h4 className="font-semibold text-gray-900">{timer.title}</h4>
+                          <p className="text-sm text-gray-500">{timer.description}</p>
+                        </div>
+                      </div>
+                    </Card>
+                  );
+                })}
+              </div>
+
+              <Button
+                onClick={handleStartSession}
+                disabled={startSessionMutation.isPending}
+                className="w-full bg-gradient-to-r from-navy to-accent-blue"
+                data-testid="button-start-session"
+              >
+                {startSessionMutation.isPending ? "Starting..." : "Start Session"}
+              </Button>
+            </div>
+          </>
+        ) : (
+          /* Active Timer Display */
+          <Card className="bg-gradient-to-br from-navy to-accent-blue rounded-2xl p-8 text-center text-white">
+            <div className="mb-4">
+              <div className="text-sm opacity-75 mb-2 capitalize">
+                {activeSession.timerType} Session
+              </div>
+              <TimerComponent 
+                startTime={new Date(activeSession.startedAt)}
+                duration={activeSession.durationMinutes}
+                timerType={activeSession.timerType as "stopwatch" | "countdown" | "pomodoro"}
+              />
+              <div className="text-sm opacity-75 mt-2">Focus Time</div>
+            </div>
+            
+            <div className="flex justify-center space-x-4 mt-6">
+              <Button
+                variant="secondary"
+                size="lg"
+                className="bg-white/20 hover:bg-white/30 rounded-full"
+                data-testid="button-pause-timer"
+              >
+                <span className="sr-only">Pause</span>
+                ⏸️
+              </Button>
+              <Button
+                variant="destructive"
+                size="lg"
+                className="bg-red-500 hover:bg-red-600 rounded-full"
+                onClick={handleCompleteSession}
+                disabled={completeSessionMutation.isPending}
+                data-testid="button-complete-session"
+              >
+                <span className="sr-only">Complete</span>
+                ⏹️
+              </Button>
+            </div>
+          </Card>
+        )}
+
+        {/* Study Notes Section */}
+        <Card className="p-4">
+          <h3 className="font-semibold text-gray-900 mb-3">Today's Study Plan</h3>
+          <div className="space-y-3">
+            {todos.map((todo) => (
+              <div key={todo.id} className="flex items-center space-x-3" data-testid={`todo-item-${todo.id}`}>
+                <Checkbox
+                  checked={todo.completed}
+                  onCheckedChange={() => toggleTodo(todo.id)}
+                  className="w-4 h-4"
+                  data-testid={`checkbox-${todo.id}`}
+                />
+                <span className={`text-gray-700 ${todo.completed ? 'line-through opacity-60' : ''}`}>
+                  {todo.text}
+                </span>
+              </div>
+            ))}
+          </div>
+          
+          <div className="mt-4 flex space-x-2">
+            <Input
+              type="text"
+              placeholder="Add new task..."
+              value={newTodo}
+              onChange={(e) => setNewTodo(e.target.value)}
+              onKeyPress={handleKeyPress}
+              className="flex-1"
+              data-testid="input-new-todo"
+            />
+            <Button
+              onClick={addTodo}
+              size="sm"
+              variant="outline"
+              className="px-3"
+              data-testid="button-add-todo"
+            >
+              <Plus className="w-4 h-4" />
+            </Button>
+          </div>
+        </Card>
+      </div>
+    </div>
+  );
+}
