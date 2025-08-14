@@ -19,3 +19,9 @@ A collaborative study timer app that lets you and your friends track focus time,
    ```bash
    git clone https://github.com/yourusername/dialled.git
    cd dialled
+2. **Install dependencies**
+   ```bash
+   npm install
+2. **Start the development server**
+   ```bash
+   npm run dev
