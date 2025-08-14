@@ -107,14 +107,17 @@ export default function StudySessionPage() {
   const completeSessionMutation = useMutation({
     mutationFn: (sessionId: string) =>
       apiRequest("POST", `/api/sessions/${sessionId}/complete`, {}),
-    onSuccess: async () => {
-      // Force immediate refetch to ensure UI updates
-      await refetchActiveSession();
+    onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["/api/sessions/active"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/sessions"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/users/current"] });
-      toast({ title: "Session completed!", description: "Great work on your study session." });
-      // Stay on the same page, but the UI will now show timer selection since activeSession.isActive = false
+      // The API returns the session object directly
+      const sessionId = data?.id || activeSession?.id;
+      if (sessionId) {
+        setLocation(`/session-end/${sessionId}`);
+      } else {
+        toast({ title: "Session completed", description: "Redirecting to study..." });
+        // Force immediate refetch to ensure UI updates
+        refetchActiveSession();
+      }
     },
     onError: () => {
       toast({ title: "Error", description: "Failed to complete session", variant: "destructive" });
