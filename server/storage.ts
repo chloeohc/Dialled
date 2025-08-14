@@ -240,6 +240,10 @@ export class MemStorage implements IStorage {
       .find(session => session.userId === userId && session.isActive);
   }
 
+  async getAllSessions(): Promise<StudySession[]> {
+    return Array.from(this.studySessions.values());
+  }
+
   async pauseSession(id: string): Promise<StudySession> {
     const session = this.studySessions.get(id);
     if (!session) throw new Error("Study session not found");

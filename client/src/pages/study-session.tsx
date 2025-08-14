@@ -8,7 +8,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import TimerComponent from "@/components/Timer";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { Clock, Cherry, Plus, Timer } from "lucide-react";
+import { Clock, Plus, Timer } from "lucide-react";
 
 interface StudySession {
   id: string;
@@ -45,7 +45,7 @@ const TIMER_TYPES = [
     type: "pomodoro",
     title: "Pomodoro",
     description: "25min work + 5min break cycles",
-    icon: Cherry,
+    icon: Timer,
     color: "bg-red-500"
   }
 ];
