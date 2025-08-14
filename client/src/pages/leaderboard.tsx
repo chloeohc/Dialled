@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Card } from "@/components/ui/card";
-import { Crown, Trophy, Award, Target, Zap } from "lucide-react";
+import { Crown, Trophy, Award, Zap } from "lucide-react";
+import { formatDuration } from "@/lib/timeUtils";
 
 interface LeaderboardEntry {
   id: string;
@@ -15,14 +16,7 @@ interface LeaderboardEntry {
   };
 }
 
-interface Challenge {
-  id: string;
-  title: string;
-  description: string;
-  progress: number;
-  total: number;
-  color: string;
-}
+
 
 export default function LeaderboardPage() {
   const { data: leaderboard, isLoading: leaderboardLoading } = useQuery<LeaderboardEntry[]>({
@@ -47,24 +41,7 @@ export default function LeaderboardPage() {
   }
 
   const currentUserRank = leaderboard?.find(entry => entry.user.username === "current_user");
-  const challenges: Challenge[] = [
-    {
-      id: "1",
-      title: "Study Streak Master",
-      description: "Study 5 days in a row",
-      progress: 4,
-      total: 5,
-      color: "green"
-    },
-    {
-      id: "2", 
-      title: "Deep Focus",
-      description: "Complete 3 hour-long sessions",
-      progress: 1,
-      total: 3,
-      color: "purple"
-    }
-  ];
+
 
   const getRankIcon = (rank: number) => {
     switch (rank) {
@@ -172,49 +149,16 @@ export default function LeaderboardPage() {
                   entry.rank === 3 ? 'text-orange-600' : 
                   'text-gray-700'
                 }`} data-testid={`user-minutes-${entry.rank}`}>
-                  {entry.weeklyMinutes.toLocaleString()}
+                  {formatDuration(entry.weeklyMinutes)}
                 </div>
-                <div className="text-sm text-gray-500">minutes</div>
+                <div className="text-sm text-gray-500">this week</div>
               </div>
             </div>
           </Card>
         ))}
       </div>
 
-      {/* Weekly Goals Section */}
-      <div className="px-4 mt-8 mb-20">
-        <h3 className="text-lg font-semibold text-gray-900 mb-4">This Week's Challenges</h3>
-        <div className="space-y-3">
-          {challenges.map((challenge) => (
-            <Card key={challenge.id} className={`p-4 ${
-              challenge.color === 'green' 
-                ? 'bg-gradient-to-r from-green-50 to-green-100 border border-green-200' 
-                : 'bg-gradient-to-r from-purple-50 to-purple-100 border border-purple-200'
-            }`} data-testid={`challenge-${challenge.id}`}>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center space-x-3">
-                  {challenge.color === 'green' ? (
-                    <Target className="w-5 h-5 text-green-600" />
-                  ) : (
-                    <Zap className="w-5 h-5 text-purple-600" />
-                  )}
-                  <div>
-                    <div className={`font-medium ${challenge.color === 'green' ? 'text-green-800' : 'text-purple-800'}`}>
-                      {challenge.title}
-                    </div>
-                    <div className={`text-sm ${challenge.color === 'green' ? 'text-green-600' : 'text-purple-600'}`}>
-                      {challenge.description}
-                    </div>
-                  </div>
-                </div>
-                <div className={`${challenge.color === 'green' ? 'bg-green-500' : 'bg-purple-500'} text-white px-3 py-1 rounded-full text-sm font-medium`} data-testid={`challenge-progress-${challenge.id}`}>
-                  {challenge.progress}/{challenge.total}
-                </div>
-              </div>
-            </Card>
-          ))}
-        </div>
-      </div>
+      <div className="mb-20"></div>
     </div>
   );
 }

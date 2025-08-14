@@ -10,6 +10,7 @@ import { ObjectUploader } from "@/components/ObjectUploader";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { CheckCircle, Camera, Plus, X } from "lucide-react";
+import { formatDuration } from "@/lib/timeUtils";
 
 interface StudySession {
   id: string;
@@ -144,7 +145,7 @@ export default function SessionEndPage() {
           <div className="grid grid-cols-2 gap-4 text-center">
             <div>
               <div className="text-2xl font-bold text-accent-blue" data-testid="session-duration">
-                {Math.floor(session.durationMinutes / 60)}:{(session.durationMinutes % 60).toString().padStart(2, '0')}
+                {formatDuration(session.durationMinutes)}
               </div>
               <div className="text-sm text-gray-500">Duration</div>
             </div>

@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Clock, Zap, BookOpen, Trophy, Target, Calendar } from "lucide-react";
+import { formatDuration } from "@/lib/timeUtils";
 
 interface User {
   id: string;
@@ -155,7 +156,7 @@ export default function ProfilePage() {
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-gray-600">Average session</span>
-              <span className="font-semibold" data-testid="stat-avg-session">{stats.avgSession} minutes</span>
+              <span className="font-semibold" data-testid="stat-avg-session">{formatDuration(stats.avgSession)}</span>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-gray-600">Most productive time</span>

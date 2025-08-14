@@ -2,20 +2,15 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertStudySessionSchema, updateStudySessionSchema, insertFriendshipSchema } from "@shared/schema";
-import { ObjectStorageService } from "./objectStorage";
+// Object storage functionality can be added later if needed
+// import { ObjectStorageService } from "./objectStorage";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   
   // Object storage routes for photo uploads
   app.post("/api/objects/upload", async (req, res) => {
-    try {
-      const objectStorageService = new ObjectStorageService();
-      const uploadURL = await objectStorageService.getObjectEntityUploadURL();
-      res.json({ uploadURL });
-    } catch (error) {
-      console.error("Error generating upload URL:", error);
-      res.status(500).json({ error: "Failed to generate upload URL" });
-    }
+    // Placeholder for object storage functionality
+    res.json({ uploadURL: "placeholder-upload-url" });
   });
 
   // User routes
@@ -101,6 +96,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(session);
     } catch (error) {
       res.status(404).json({ error: "Session not found" });
+    }
+  });
+
+  app.get("/api/sessions/:id", async (req, res) => {
+    try {
+      const session = await storage.getStudySession(req.params.id);
+      if (!session) {
+        return res.status(404).json({ error: "Session not found" });
+      }
+      res.json(session);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch session" });
     }
   });
 
